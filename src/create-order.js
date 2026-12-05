@@ -1,7 +1,7 @@
-// Cloudflare Pages Function: POST /api/create-order
+// POST /api/create-order (called from src/worker.js)
 // Recalculates the package price on the server (never trusts the browser),
 // checks the coupon with Supabase, and creates a Razorpay order.
-// Needs two environment variables in Cloudflare Pages > Settings > Variables and Secrets:
+// Needs two variables in Cloudflare > Workers > theadmitmasters > Settings > Variables and Secrets:
 //   RAZORPAY_KEY_ID      (e.g. rzp_live_xxx)
 //   RAZORPAY_KEY_SECRET  (mark as Secret)
 const PRICES = {"USD": {"40000": 650, "30000": 500, "60000": 950, "10000": 160, "15000": 250, "20000": 300, "2000": 30}, "EUR": {"40000": 600, "30000": 450, "60000": 900, "10000": 150, "15000": 200, "20000": 300, "2000": 30}, "GBP": {"40000": 500, "30000": 350, "60000": 750, "10000": 120, "15000": 190, "20000": 250, "2000": 25}, "AED": {"40000": 2400, "30000": 1800, "60000": 3550, "10000": 600, "15000": 900, "20000": 1200, "2000": 120}, "SAR": {"40000": 2450, "30000": 1800, "60000": 3650, "10000": 600, "15000": 900, "20000": 1200, "2000": 120}, "QAR": {"40000": 2350, "30000": 1750, "60000": 3550, "10000": 600, "15000": 900, "20000": 1200, "2000": 120}, "SGD": {"40000": 850, "30000": 650, "60000": 1250, "10000": 200, "15000": 300, "20000": 400, "2000": 40}, "CAD": {"40000": 900, "30000": 700, "60000": 1400, "10000": 250, "15000": 350, "20000": 450, "2000": 45}, "AUD": {"40000": 1000, "30000": 750, "60000": 1450, "10000": 250, "15000": 350, "20000": 500, "2000": 50}, "INR": {"40000": 40000, "30000": 30000, "60000": 60000, "10000": 10000, "15000": 15000, "20000": 20000, "2000": 2000}};
@@ -11,7 +11,7 @@ const SB_URL = 'https://qzhxuuyucifblpiimrkc.supabase.co', SB_KEY = 'eyJhbGciOiJ
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const rate = c => c >= 5 ? 25 : c >= 3 ? 20 : c === 2 ? 15 : 0;
 
-export async function onRequestPost({ request, env }) {
+export async function createOrder(request, env) {
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: 'not_configured' }, 503);
   let b; try { b = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
   const cur = PRICES[b.currency] ? b.currency : 'INR';
